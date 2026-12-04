@@ -1,8 +1,8 @@
 {
   "name": "dsh-plugin-snapshot",
-  "version": "0.3.7",
+  "version": "0.3.9",
   "type": "module",
-  "description": "Automatically checks and upgrades your installed DSH plugins: snapshot before every upgrade, automatic rollback on failure, plus one-click rollback and static diagnostics.",
+  "description": "Aligned with dsh-plugin-updater 3.3.5: safety levels, risk-graded update plan, preflight, target-version compatibility (engines + peerDependencies), health gate with auto rollback, allowBuilds-aware installs, snapshot/rollback and static diagnostics.",
   "keywords": [
     "deepseek-harness",
     "dsh",
@@ -62,6 +62,6 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/plugin.test.mjs"
+    "test": "node --test test/plugin.test.mjs test/upgrade.test.mjs test/policy.test.mjs"
   }
 }
