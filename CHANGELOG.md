@@ -1,5 +1,49 @@
 # 更新记录
 
+## 0.4.0 — 2026-12-07
+
+新增**可选的匿名装机计数**，用来把「下载次数」和「真实装机数」分开。
+
+npm 的 downloads 统计包含镜像同步、CI、爬虫，1915 次下载并不等于 1915 个用户。
+本版起插件可以按 UUID 去重上报，得到的是独立装机数。
+
+### 默认关闭
+没配置 `telemetry.endpoint` 就**完全不联网**。开启需要同时满足：
+```yaml
+telemetry:
+  enabled: true
+  endpoint: https://<你的 worker>/report
+```
+
+### 上报内容
+严格只有三个字段，不多发一个字节：
+
+| 字段 | 说明 |
+|---|---|
+| `id` | 首次加载生成的 UUID v4，存在插件数据目录 `install-id.json`，不含任何硬件/账户信息 |
+| `version` | 插件版本 |
+| `dshVersion` | 宿主 DSH 版本（用于看版本分布） |
+
+不含 IP（插件端不主动带）、主机名、用户名、路径、会话内容。
+
+### 节流与容错
+- 同一 id + 同一 version 最多 24 小时报一次；**版本变了立即重报**，便于观察升级曲线
+- 启动后延迟 3 秒上报，`timer.unref()`，不拖慢启动也不阻塞退出
+- 5 秒超时，网络失败/非 2xx 一律静默吞掉
+
+### 新增文件
+- `lib/telemetry.js` — 客户端：UUID 生成与持久化、节流判定、上报
+- `server/cf-worker.js` — 服务端参考实现（Cloudflare Workers + KV，约 3 分钟部署）
+- `test/telemetry.test.mjs` — 18 项测试
+
+### 服务端去重
+Worker 用 KV key `i:<uuid>` 存记录，同一个 id 重复上报只更新 `lastSeen`，不增加 `total`。
+所以 `GET /stats` 返回的 `total` 是独立装机数，不是上报次数。
+
+测试：47 → **65** 项。
+
+---
+
 ## 0.3.9 — 2026-12-04
 
 对齐桌面版 `dsh-plugin-updater 3.3.5` 的升级链路语义，14 项逐条收敛。
